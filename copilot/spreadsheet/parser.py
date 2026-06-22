@@ -55,6 +55,57 @@ def _looks_like_header(cells: List[Any]) -> bool:
     return True
 
 
+def records_from_rows(
+    raw_rows: List[List[Any]],
+) -> Tuple[List[str], List[Dict[str, Any]]]:
+    """Turn a raw grid of cells (list of rows) into (headers, records).
+
+    Shared by the file parser and the in-Excel integration so both use the
+    exact same header detection and unstructured-sheet handling.
+    """
+    rows_iter = iter(raw_rows)
+
+    # Find the first non-empty row.
+    first_cells: List[Any] = []
+    for raw in rows_iter:
+        if raw is None:
+            continue
+        cells = [_clean(c) for c in raw]
+        if any(str(c) != "" for c in cells):
+            first_cells = cells
+            break
+
+    records: List[Dict[str, Any]] = []
+    if _looks_like_header(first_cells):
+        headers = [
+            str(c) if str(c) != "" else f"Column {i + 1}"
+            for i, c in enumerate(first_cells)
+        ]
+    else:
+        # Unstructured sheet: synthesise headers and keep the first row
+        # as data so nothing is dropped.
+        width = max(len(first_cells), 1)
+        headers = [f"Column {i + 1}" for i in range(width)]
+        if first_cells:
+            records.append(
+                {headers[i]: (first_cells[i] if i < len(first_cells) else "")
+                 for i in range(width)}
+            )
+    headers = _dedup_headers(headers)
+
+    for raw in rows_iter:
+        if raw is None:
+            continue
+        cells = [_clean(c) for c in raw]
+        if all(str(c) == "" for c in cells):
+            continue
+        records.append(
+            {h: (cells[i] if i < len(cells) else "") for i, h in enumerate(headers)}
+        )
+
+    return headers, records
+
+
 def build_records(
     path: str, sheet_name: Optional[str] = None
 ) -> Tuple[List[str], List[Dict[str, Any]]]:
@@ -64,50 +115,11 @@ def build_records(
             ws = wb[sheet_name]
         else:
             ws = wb[wb.sheetnames[0]]
-
-        rows_iter = ws.iter_rows(values_only=True)
-
-        # Find the first non-empty row.
-        first_cells: List[Any] = []
-        for raw in rows_iter:
-            if raw is None:
-                continue
-            cells = [_clean(c) for c in raw]
-            if any(str(c) != "" for c in cells):
-                first_cells = cells
-                break
-
-        records: List[Dict[str, Any]] = []
-        if _looks_like_header(first_cells):
-            headers = [
-                str(c) if str(c) != "" else f"Column {i + 1}"
-                for i, c in enumerate(first_cells)
-            ]
-        else:
-            # Unstructured sheet: synthesise headers and keep the first row
-            # as data so nothing is dropped.
-            width = max(len(first_cells), 1)
-            headers = [f"Column {i + 1}" for i in range(width)]
-            if first_cells:
-                records.append(
-                    {headers[i]: (first_cells[i] if i < len(first_cells) else "")
-                     for i in range(width)}
-                )
-        headers = _dedup_headers(headers)
-
-        for raw in rows_iter:
-            if raw is None:
-                continue
-            cells = [_clean(c) for c in raw]
-            if all(str(c) == "" for c in cells):
-                continue
-            records.append(
-                {h: (cells[i] if i < len(cells) else "") for i, h in enumerate(headers)}
-            )
+        raw_rows = list(ws.iter_rows(values_only=True))
     finally:
         wb.close()
 
-    return headers, records
+    return records_from_rows(raw_rows)
 
 
 def list_sheets(path: str) -> List[str]:

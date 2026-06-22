@@ -349,6 +349,11 @@ def _build_rate_query(
         ],
     })
 
+    # Min support: ignore groups too small for a rate to be meaningful
+    # (otherwise a single approved row shows as 100%).
+    steps.append({"action": "filter", "conditions": [
+        {"column": "count", "op": "gte", "value": 3}]})
+
     # HAVING on the rate
     if any(w in low for w in ("below", "under", "less than", "at most")):
         hm = re.search(r"(?:below|under|less than|at most)\s*([0-9]+)", low)
