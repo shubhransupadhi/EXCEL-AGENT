@@ -31,50 +31,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import xlwings as xw
 
-from copilot.config import Config
-from copilot.dashboard.report import build_table
-from copilot.engine.frame import Frame
-from copilot.engine.pipeline import execute_pipeline
-from copilot.llm.client import LLMClient
-from copilot.llm.planner import Planner
-from copilot.llm.summarizer import narrate
-from copilot.spreadsheet.parser import records_from_rows
-from copilot.spreadsheet.schema import discover_schema
+from copilot.runner import analyse as _analyse
 
 RESULT_SHEET = "AI_Analysis"
 QUESTION_CELL = "B1"
 
 
 # --------------------------------------------------------------------------
-# Core: run the copilot against an already-open sheet's cells.
+# Read the open sheet's cells.
 # --------------------------------------------------------------------------
-
-def _analyse(raw_rows: List[List[Any]], question: str) -> dict:
-    """Shared logic: raw grid + question -> answer (narrative, title, table)."""
-    headers, records = records_from_rows(raw_rows or [])
-    if not headers:
-        raise ValueError("No data found on this sheet.")
-
-    config = Config.from_env()
-    llm = LLMClient(config)
-    schema = discover_schema(headers, records)
-
-    plan = Planner(llm).plan(question, schema)
-    exec_result = execute_pipeline(records, plan, schema=schema, headers=headers)
-    frame: Frame = exec_result["frame"]
-
-    narrative = narrate(llm, question, plan, frame, schema)
-    title, table = build_table(frame, plan.get("intent", ""))
-
-    return {
-        "narrative": narrative,
-        "title": title,
-        "table": table,
-        "trace": exec_result["trace"],
-        "engine": plan.get("_engine", "offline"),
-        "row_count": schema["row_count"],
-    }
-
 
 def _used_grid(sheet) -> List[List[Any]]:
     """Read the sheet's used range as a list-of-rows, robust to 1x1 sheets."""

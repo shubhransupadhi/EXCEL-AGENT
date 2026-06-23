@@ -116,6 +116,26 @@ Both read whatever data you currently have open — any columns, any subject —
 and never need the file saved first. The same engine powers the standalone
 tool and the in-Excel version, so results are identical.
 
+## Run it INSIDE LibreOffice Calc (live integration)
+
+If your company uses **LibreOffice Calc**, you get the same thing as a toolbar
+button with an "Enter your AI prompt" box (this is the screenshot UX). It uses
+LibreOffice's built-in Python macros — no extra install, no `xlwings`.
+
+**One-time setup:**
+
+1. Copy `libreoffice_copilot.py` into your LibreOffice user scripts folder:
+   `%APPDATA%\LibreOffice\4\user\Scripts\python` (create `Scripts\python` if missing).
+2. Open that copied file and edit the one `PROJECT_DIR` line to point at this
+   project folder (the folder containing `copilot/`).
+3. Restart LibreOffice Calc.
+4. (Optional toolbar button) **Tools → Customize → Toolbars** (or **Menus**),
+   add the `ask_copilot` macro, and name it "AI assistant".
+
+**Use it:** open any sheet, click the button (or **Tools → Macros → … →
+ask_copilot**), type your question, and read the answer in the new
+`AI_Analysis` sheet. Same engine as everything else, so results are identical.
+
 ## Connecting the internal GPT model
 
 Until you set these, the tool runs fully offline with the built-in planner.
@@ -155,6 +175,8 @@ main.py                 command-line entry point
 agent.py                terminal chat front-end
 agent_gui.py            desktop chat window (Tkinter)
 excel_copilot.py        live in-Excel integration (xlwings: button + =COPILOT())
+libreoffice_copilot.py  live in-LibreOffice-Calc integration (macro button + prompt)
+copilot/runner.py       shared engine entry point (used by both buttons)
 make_sample.py          generates a test spreadsheet
 ```
 

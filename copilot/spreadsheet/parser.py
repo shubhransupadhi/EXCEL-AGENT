@@ -12,8 +12,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
 
-import openpyxl
-
+# openpyxl is imported lazily inside the file-reading functions so that the
+# in-app integrations (LibreOffice / Excel macros) can reuse records_from_rows
+# and the engine without openpyxl installed in the host's bundled Python.
 from .schema import to_number
 
 
@@ -109,6 +110,8 @@ def records_from_rows(
 def build_records(
     path: str, sheet_name: Optional[str] = None
 ) -> Tuple[List[str], List[Dict[str, Any]]]:
+    import openpyxl
+
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
     try:
         if sheet_name and sheet_name in wb.sheetnames:
@@ -123,6 +126,8 @@ def build_records(
 
 
 def list_sheets(path: str) -> List[str]:
+    import openpyxl
+
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
     try:
         return list(wb.sheetnames)
