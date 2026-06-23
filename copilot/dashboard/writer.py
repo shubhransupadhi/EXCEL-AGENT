@@ -80,7 +80,9 @@ def _render(ws, question, narrative, table_title, table, trace, engine) -> None:
 
     ws.cell(row=row, column=1, value=table_title).font = _LABEL_FONT
     row += 1
+    table_start = row
     row = _write_table(ws, row, table)
+    _add_chart(ws, table, table_start, row + 1, table_title)
     row += 1
 
     ws.cell(row=row, column=1, value="Execution steps").font = _LABEL_FONT
@@ -90,6 +92,35 @@ def _render(ws, question, narrative, table_title, table, trace, engine) -> None:
         row += 1
 
     _autosize(ws, table)
+
+
+def _add_chart(ws, table, header_row: int, anchor_row: int, title: str) -> None:
+    """Add a bar chart when the table is a label column + numeric column(s)."""
+    from openpyxl.chart import BarChart, Reference
+
+    if len(table) < 3 or len(table[0]) < 2:
+        return  # need a header + 2+ data rows and at least 2 columns
+    n_rows = len(table)
+    n_cols = len(table[0])
+    # Require the second column to be numeric in the data rows.
+    if not all(isinstance(r[1], (int, float)) for r in table[1:]):
+        return
+    last_data_row = header_row + n_rows - 1
+    try:
+        chart = BarChart()
+        chart.type = "col"
+        chart.title = title
+        chart.height = 8
+        chart.width = 16
+        data = Reference(ws, min_col=2, max_col=min(n_cols, 5),
+                         min_row=header_row, max_row=last_data_row)
+        cats = Reference(ws, min_col=1, min_row=header_row + 1, max_row=last_data_row)
+        chart.add_data(data, titles_from_data=True)
+        chart.set_categories(cats)
+        chart.legend = None if n_cols == 2 else chart.legend
+        ws.add_chart(chart, f"A{anchor_row}")
+    except Exception:  # noqa: BLE001 - a chart is a nice-to-have, never fatal
+        pass
 
 
 def _kv(ws, row: int, label: str, value: Any) -> int:

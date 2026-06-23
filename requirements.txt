@@ -4,3 +4,8 @@ openpyxl>=3.1
 # Only needed once you connect the internal GPT model. The tool runs fully
 # offline without it.
 requests>=2.31
+
+# Optional: run the copilot INSIDE an open Excel workbook (ribbon button +
+# the =COPILOT() formula). Only needed for live Excel integration; the
+# standalone tool does not require it. Windows + Excel only.
+xlwings>=0.30

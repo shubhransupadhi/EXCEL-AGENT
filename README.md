@@ -76,6 +76,66 @@ By default the answer is written to a **new** file next to the original
 | `--inplace` | Add the `AI_Analysis` tab into the original file |
 | `--output path.xlsx` | Write results to a specific file |
 
+## Run it INSIDE Excel (live integration)
+
+The standalone tool above always works. If you also want a button and a
+formula **inside Excel itself** (like Microsoft Copilot's panel), use the
+xlwings integration. Windows + Microsoft Excel required.
+
+**One-time setup:**
+
+```powershell
+pip install xlwings
+xlwings addin install      # adds an "xlwings" tab to Excel's ribbon
+```
+
+Then point xlwings at this folder so Excel can find the code. In Excel, open
+the **xlwings** ribbon tab and set:
+
+- **Interpreter / Conda**: leave default if `python` is on your PATH
+- **PYTHONPATH**: the full path to this project folder
+- **UDF Modules**: `excel_copilot`
+
+Click **Import Functions** once (enables the `=COPILOT()` formula).
+
+**Two ways to use it from Excel:**
+
+1. **Ribbon button** — type your question in cell **B1**, then click
+   **Run main** on the xlwings tab. The answer (with a chart) appears in a
+   new **AI_Analysis** sheet in the same workbook.
+
+2. **Formula** — type into any cell and the answer spills into the grid:
+
+   ```
+   =COPILOT("top 5 merchants by amount")
+   =COPILOT("average amount by region")
+   =COPILOT("summarize this spreadsheet")
+   ```
+
+Both read whatever data you currently have open — any columns, any subject —
+and never need the file saved first. The same engine powers the standalone
+tool and the in-Excel version, so results are identical.
+
+## Run it INSIDE LibreOffice Calc (live integration)
+
+If your company uses **LibreOffice Calc**, you get the same thing as a toolbar
+button with an "Enter your AI prompt" box (this is the screenshot UX). It uses
+LibreOffice's built-in Python macros — no extra install, no `xlwings`.
+
+**One-time setup:**
+
+1. Copy `libreoffice_copilot.py` into your LibreOffice user scripts folder:
+   `%APPDATA%\LibreOffice\4\user\Scripts\python` (create `Scripts\python` if missing).
+2. Open that copied file and edit the one `PROJECT_DIR` line to point at this
+   project folder (the folder containing `copilot/`).
+3. Restart LibreOffice Calc.
+4. (Optional toolbar button) **Tools → Customize → Toolbars** (or **Menus**),
+   add the `ask_copilot` macro, and name it "AI assistant".
+
+**Use it:** open any sheet, click the button (or **Tools → Macros → … →
+ask_copilot**), type your question, and read the answer in the new
+`AI_Analysis` sheet. Same engine as everything else, so results are identical.
+
 ## Connecting the internal GPT model
 
 Until you set these, the tool runs fully offline with the built-in planner.
@@ -112,6 +172,11 @@ copilot/
     report.py           result -> table
     writer.py           table -> .xlsx (AI_Analysis sheet)
 main.py                 command-line entry point
+agent.py                terminal chat front-end
+agent_gui.py            desktop chat window (Tkinter)
+excel_copilot.py        live in-Excel integration (xlwings: button + =COPILOT())
+libreoffice_copilot.py  live in-LibreOffice-Calc integration (macro button + prompt)
+copilot/runner.py       shared engine entry point (used by both buttons)
 make_sample.py          generates a test spreadsheet
 ```
 

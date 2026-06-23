@@ -1,0 +1,18 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated / test spreadsheets
+sample.xlsx
+*_AI_Analysis.xlsx
+
+# Environment & secrets
+.env
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
